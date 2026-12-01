@@ -1,0 +1,31 @@
+name: pulse
+on:
+  workflow_dispatch:
+  push:
+permissions:
+  contents: read
+jobs:
+  pulse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy
+      - name: host info
+        run: |
+          nproc; uname -r; cat /sys/devices/system/clocksource/clocksource0/current_clocksource || true
+          grep -m1 'model name' /proc/cpuinfo || true
+          grep '^cpu ' /proc/stat
+      - name: pulse x5
+        run: |
+          echo -e "utc_time\tgaps_per_s\tlost_pct\tmax_gap_us\tstrength_100hz\tstrongest_hz" > results.tsv
+          for i in 1 2 3 4 5; do python pulse.py >> results.tsv; sleep 2; done
+          grep '^cpu ' /proc/stat
+          echo "RESULTS"; cat results.tsv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulse-results
+          path: results.tsv
